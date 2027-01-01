@@ -1,61 +1,196 @@
 @page "/"
+@inject Microsoft.JSInterop.IJSRuntime JS
 
-<PageTitle>CSharp Web Runtime</PageTitle>
+<PageTitle>CSharp Runtime</PageTitle>
 
 <div class="shell">
     <header class="topbar">
-        <div class="brand"><span class="brand-mark">C#</span><div><strong>CSharp Web Runtime</strong><small>Roslyn compiler · .NET 9 WebAssembly</small></div></div>
-        <span class="runtime-pill"><i></i> Browser runtime</span>
+        <div class="brand">
+            <span class="brand-mark">C#</span>
+            <div><strong>CSharp Runtime</strong><small>.NET 11 · Roslyn 5 · CoreCLR</small></div>
+        </div>
+        <span class="runtime-pill"><i></i> Local .NET engine</span>
     </header>
+
     <main>
         <section class="intro">
-            <div class="eyebrow">REAL C# COMPILATION IN YOUR BROWSER</div>
-            <h1>Write C#. <em>Run C#.</em></h1>
-            <p>Roslyn compiles your source into a real managed assembly in memory. The .NET WebAssembly runtime then executes that assembly. No C#-to-JavaScript translation and no remote compiler API.</p>
+            <div class="eyebrow">NATIVE C# COMPILATION ON ANDROID</div>
+            <h1>Write C#. <em>Run .NET.</em></h1>
+            <p>کدهای C# با Roslyn به اسمبلی واقعی .NET تبدیل می‌شوند و داخل CoreCLR اجرا می‌شوند؛ بدون تبدیل کد به JavaScript و بدون ارسال سورس به سرور.</p>
         </section>
+
         <section class="workspace">
             <div class="editor-panel">
-                <div class="panel-head"><span>Program.cs · C# source</span><div class="head-actions"><button class="subtle" @onclick="LoadExample">Reset example</button><button class="run" @onclick="Run" disabled="@running">@(running ? "Compiling…" : "▶ Compile & Run")</button></div></div>
-                <textarea class="editor" spellcheck="false" @bind="source" aria-label="C sharp source code"></textarea>
-                <div class="file-editor"><div class="file-title">Helper.cs · optional second source file</div><textarea class="helper-editor" spellcheck="false" @bind="helperSource" aria-label="Helper C sharp source code" placeholder="Add classes and methods used by Program.cs"></textarea></div>
-                <div class="stdin-wrap"><label for="stdin">Standard input · Console.ReadLine()</label><textarea id="stdin" class="stdin" @bind="standardInput" placeholder="Input for your program, one line at a time"></textarea></div>
-                <div class="editor-foot"><span>Microsoft Roslyn · C# compiler</span><span>@(source.Length + helperSource.Length) chars across 2 files</span></div>
+                <div class="panel-head">
+                    <span>PROJECT · SOURCE FILES</span>
+                    <div class="head-actions">
+                        <button class="subtle" @onclick="ResetWorkspace">Reset</button>
+                        <button class="run" @onclick="Run" disabled="@running">@(running ? "Compiling…" : "▶ Build & Run")</button>
+                    </div>
+                </div>
+
+                <div class="file-toolbar">
+                    <div class="file-tabs">
+                        @foreach (var file in files)
+                        {
+                            <button class="file-tab @(file.Name == selectedFileName ? "active" : "")" @onclick="() => SelectFile(file.Name)">@file.Name</button>
+                        }
+                    </div>
+                    <div class="new-file">
+                        <input aria-label="New C sharp file name" @bind="newFileName" placeholder="NewFile.cs" />
+                        <button class="subtle" @onclick="AddFile">+ Add file</button>
+                    </div>
+                </div>
+
+                <div class="editor-title">
+                    <span>@selectedFileName</span>
+                    @if (selectedFileName != "Program.cs")
+                    {
+                        <button class="remove-file" @onclick="RemoveSelectedFile">Remove file</button>
+                    }
+                </div>
+                <textarea class="editor" spellcheck="false" @bind="selectedSource" @bind:event="oninput" @bind:after="PersistWorkspace" aria-label="C sharp source code"></textarea>
+
+                <div class="stdin-wrap">
+                    <label for="stdin">STANDARD INPUT · Console.ReadLine()</label>
+                    <textarea id="stdin" class="stdin" @bind="standardInput" @bind:event="oninput" @bind:after="PersistWorkspace" placeholder="Input for Console.ReadLine(), one line per row"></textarea>
+                </div>
+                <div class="editor-foot">
+                    <span>@files.Count C# source file(s) · C# latest</span>
+                    <span>@(files.Sum(f => f.Content.Length)) / 250,000 chars</span>
+                </div>
             </div>
+
             <div class="output-panel">
-                <div class="panel-head"><span>COMPILER / CONSOLE OUTPUT</span><button class="subtle" @onclick="ClearOutput">Clear</button></div>
+                <div class="panel-head">
+                    <span>BUILD / CONSOLE OUTPUT</span>
+                    <button class="subtle" @onclick="ClearOutput">Clear</button>
+                </div>
                 <pre class="output">@output</pre>
                 <div class="status @(failed ? "bad" : "good")">@status</div>
             </div>
         </section>
+
         <section class="notes">
-            <strong>What this build does</strong>
-            <p>Uses Roslyn CSharpCompilation to compile source into an in-memory .NET assembly (IL), then loads and invokes its entry point inside .NET WebAssembly. The reference pack supplies .NET 9 compile-time metadata, common global usings are enabled, the input box feeds Console.ReadLine(), and Program.cs plus Helper.cs are compiled together. This is a browser-hosted compiler/runtime, not a full Visual Studio/MSBuild replacement: arbitrary NuGet restore, native libraries and desktop-only APIs are outside the current scope. Run only code you trust; an infinite loop can make the browser tab unresponsive.</p>
+            <strong>What's included in this build</strong>
+            <ul>
+                <li>.NET 11 Android app using CoreCLR, with JIT support.</li>
+                <li>Roslyn compiles every open .cs file together into a real managed assembly (IL).</li>
+                <li>Projects and source files are saved locally in the WebView storage, so they remain after closing the app.</li>
+                <li>The compiler and reference assemblies are packaged with the app; the compiler itself does not need a download on every launch.</li>
+            </ul>
+            <p><strong>Current limits:</strong> this is the local C# compiler/runtime stage, not yet the complete dotnet CLI, MSBuild project builder, or automatic NuGet dependency resolver. Windows-only frameworks such as WPF and WinForms cannot run on Android. Run only code you trust; a program with an endless loop can freeze the app.</p>
         </section>
     </main>
-    <footer>Open-source experiment · Microsoft Roslyn + .NET WebAssembly</footer>
+    <footer>Roslyn · .NET 11 CoreCLR · Android ARM64</footer>
 </div>
 
 @code {
-    private string source = DefaultCode;
-    private string output = "Ready. Press Compile & Run.";
+    private const string StorageKey = "csharp-runtime-workspace-v2";
+    private List<EditorFile> files = CreateDefaultFiles();
+    private string selectedFileName = "Program.cs";
     private string standardInput = "Ada";
-    private string helperSource = DefaultHelperCode;
-    private string status = ".NET WebAssembly runtime loading complete";
+    private string newFileName = "NewFile.cs";
+    private string output = "Workspace ready. Press Build & Run.";
+    private string status = "Local CoreCLR runtime";
     private bool running;
     private bool failed;
+    private bool restored;
 
-    private const string DefaultCode = @"Console.Write(""What is your name? "");
-var name = Console.ReadLine();
-Console.WriteLine(TextTools.Greet(name));
-var numbers = Enumerable.Range(1, 5);
-Console.WriteLine($""Sum = {numbers.Sum()}"");
-";
+    private string selectedSource
+    {
+        get => files.FirstOrDefault(f => f.Name == selectedFileName)?.Content ?? "";
+        set
+        {
+            var file = files.FirstOrDefault(f => f.Name == selectedFileName);
+            if (file is not null) file.Content = value;
+        }
+    }
 
-    private const string DefaultHelperCode = @"public static class TextTools
-{
-    public static string Greet(string? name) => $""Hello, {name ?? ""friend""}!"";
-}
-";
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || restored) return;
+        restored = true;
+        try
+        {
+            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", StorageKey);
+            if (!string.IsNullOrWhiteSpace(saved))
+            {
+                var snapshot = System.Text.Json.JsonSerializer.Deserialize<WorkspaceSnapshot>(saved);
+                if (snapshot?.Files is { Count: > 0 })
+                {
+                    files = snapshot.Files.Where(f => f.Name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)).ToList();
+                    if (files.Count == 0) files = CreateDefaultFiles();
+                    if (!files.Any(f => f.Name == "Program.cs")) files.Insert(0, new EditorFile("Program.cs", ""));
+                    selectedFileName = files.Any(f => f.Name == snapshot.SelectedFile) ? snapshot.SelectedFile : "Program.cs";
+                    standardInput = snapshot.StandardInput ?? "";
+                    status = "Workspace restored from local storage";
+                    StateHasChanged();
+                }
+            }
+        }
+        catch
+        {
+            status = "Local workspace storage is unavailable; edits remain in this session.";
+            StateHasChanged();
+        }
+    }
+
+    private static List<EditorFile> CreateDefaultFiles() => new()
+    {
+        new EditorFile("Program.cs", "Console.Write(\"What is your name? \");\nvar name = Console.ReadLine();\nConsole.WriteLine(TextTools.Greet(name));\nvar values = Enumerable.Range(1, 5);\nConsole.WriteLine($\"Sum = {values.Sum()}\");\n"),
+        new EditorFile("Helper.cs", "public static class TextTools\n{\n    public static string Greet(string? name) => $\"Hello, {name ?? \"friend\"}!\";\n}\n")
+    };
+
+    private async Task PersistWorkspace()
+    {
+        try
+        {
+            var snapshot = new WorkspaceSnapshot(files, selectedFileName, standardInput);
+            await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, System.Text.Json.JsonSerializer.Serialize(snapshot));
+        }
+        catch { }
+    }
+
+    private void SelectFile(string name) => selectedFileName = name;
+
+    private async Task AddFile()
+    {
+        var name = (newFileName ?? "").Trim();
+        if (!name.EndsWith(".cs", StringComparison.OrdinalIgnoreCase)) name += ".cs";
+        var baseName = Path.GetFileName(name);
+        if (string.IsNullOrWhiteSpace(baseName) || baseName != name || files.Any(f => f.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))
+        {
+            status = "Choose a unique file name such as Models.cs.";
+            failed = true;
+            return;
+        }
+        files.Add(new EditorFile(name, "// Add your C# code here\n"));
+        selectedFileName = name;
+        newFileName = "NewFile.cs";
+        failed = false;
+        status = "Source file added";
+        await PersistWorkspace();
+    }
+
+    private async Task RemoveSelectedFile()
+    {
+        if (selectedFileName == "Program.cs") return;
+        files.RemoveAll(f => f.Name == selectedFileName);
+        selectedFileName = "Program.cs";
+        await PersistWorkspace();
+    }
+
+    private async Task ResetWorkspace()
+    {
+        files = CreateDefaultFiles();
+        selectedFileName = "Program.cs";
+        standardInput = "Ada";
+        output = "Workspace reset.";
+        failed = false;
+        status = "Default project restored";
+        await PersistWorkspace();
+    }
 
     private async Task Run()
     {
@@ -64,11 +199,13 @@ Console.WriteLine($""Sum = {numbers.Sum()}"");
         failed = false;
         status = "Roslyn is compiling…";
         output = "";
+        await PersistWorkspace();
         await InvokeAsync(StateHasChanged);
         await Task.Yield();
         try
         {
-            var result = await CSharpRunner.RunAsync(source, standardInput, helperSource);
+            var sources = files.Select(f => new CSharpSourceFile(f.Name, f.Content)).ToArray();
+            var result = await CSharpRunner.RunAsync(sources, standardInput);
             output = result.Output;
             status = result.Message;
             failed = !result.Success;
@@ -85,6 +222,18 @@ Console.WriteLine($""Sum = {numbers.Sum()}"");
         }
     }
 
-    private void LoadExample() { source = DefaultCode; helperSource = DefaultHelperCode; standardInput = "Ada"; }
-    private void ClearOutput() { output = ""; status = "Output cleared"; failed = false; }
+    private void ClearOutput()
+    {
+        output = "";
+        status = "Output cleared";
+        failed = false;
+    }
+
+    private sealed class EditorFile(string name, string content)
+    {
+        public string Name { get; set; } = name;
+        public string Content { get; set; } = content;
+    }
+
+    private sealed record WorkspaceSnapshot(List<EditorFile> Files, string SelectedFile, string StandardInput);
 }
