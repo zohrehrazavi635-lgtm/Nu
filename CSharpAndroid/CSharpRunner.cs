@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 using System.Reflection;
 using System.Runtime.Loader;
 
-namespace CSharpWebRuntime;
+namespace CSharpAndroid;
 
 public sealed record CSharpRunResult(bool Success, string Output, string Message);
 
