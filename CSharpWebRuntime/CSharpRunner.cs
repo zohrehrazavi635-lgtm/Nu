@@ -18,6 +18,9 @@ public static class CSharpRunner
 
     public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "")
     {
+        if (code is null) return new(false, "Source code is missing.", "Invalid source");
+        if (code.Length > 100_000) return new(false, "Source is too large for this browser build (limit: 100,000 characters).", "Source limit exceeded");
+
         await Gate.WaitAsync();
         var previousOut = Console.Out;
         var previousIn = Console.In;
@@ -28,12 +31,22 @@ public static class CSharpRunner
             Console.SetIn(new StringReader(standardInput ?? ""));
 
             // Roslyn parses and emits a real managed PE assembly in memory.
-            var syntaxTree = CSharpSyntaxTree.ParseText(code);
+            var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
+            var globalUsings = CSharpSyntaxTree.ParseText("""
+global using System;
+global using System.Collections.Generic;
+global using System.IO;
+global using System.Linq;
+global using System.Net.Http;
+global using System.Threading;
+global using System.Threading.Tasks;
+""", parseOptions, path: "BrowserGlobalUsings.g.cs");
+            var syntaxTree = CSharpSyntaxTree.ParseText(code, parseOptions, path: "Program.cs");
             var compilation = CSharpCompilation.Create(
                 assemblyName: "UserProgram_" + Guid.NewGuid().ToString("N"),
-                syntaxTrees: new[] { syntaxTree },
+                syntaxTrees: new[] { globalUsings, syntaxTree },
                 references: ReferenceAssemblies.Net90,
-                options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+                options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
             using var peStream = new MemoryStream();
             var emit = compilation.Emit(peStream);
@@ -60,7 +73,10 @@ public static class CSharpRunner
                 await task;
 
             var text = writer.ToString();
-            return new(true, string.IsNullOrWhiteSpace(text) ? "(Program completed with no console output.)" : text, "Compiled to IL and executed successfully");
+            var warnings = emit.Diagnostics.Where(d => d.Severity == DiagnosticSeverity.Warning).Select(d => d.ToString()).ToArray();
+            var message = warnings.Length == 0 ? "Compiled to IL and executed successfully" : $"Executed successfully with {warnings.Length} warning(s).";
+            if (warnings.Length > 0) text = string.Join(Environment.NewLine, warnings) + Environment.NewLine + Environment.NewLine + text;
+            return new(true, string.IsNullOrWhiteSpace(text) ? "(Program completed with no console output.)" : text, message);
         }
         catch (TargetInvocationException ex)
         {
