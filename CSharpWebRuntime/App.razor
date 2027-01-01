@@ -30,7 +30,7 @@
         </section>
         <section class="notes">
             <strong>What this build does</strong>
-            <p>Uses Roslyn CSharpCompilation to compile source into an in-memory .NET assembly (IL), then loads and invokes its entry point inside .NET WebAssembly. The reference pack supplies .NET 9 compile-time metadata. This is a browser-hosted compiler/runtime, not a full Visual Studio/MSBuild replacement: arbitrary NuGet restore, native libraries and desktop-only APIs are outside the current scope.</p>
+            <p>Uses Roslyn CSharpCompilation to compile source into an in-memory .NET assembly (IL), then loads and invokes its entry point inside .NET WebAssembly. The reference pack supplies .NET 9 compile-time metadata, common global usings are enabled, and the input box feeds Console.ReadLine(). This is a browser-hosted compiler/runtime, not a full Visual Studio/MSBuild replacement: arbitrary NuGet restore, native libraries and desktop-only APIs are outside the current scope. Run only code you trust; an infinite loop can make the browser tab unresponsive.</p>
         </section>
     </main>
     <footer>Open-source experiment · Microsoft Roslyn + .NET WebAssembly</footer>
