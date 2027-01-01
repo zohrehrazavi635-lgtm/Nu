@@ -2,21 +2,24 @@
 // Load this file together with the Blazor WebAssembly app.
 (function (global) {
   "use strict";
+
   const ready = new Promise((resolve) => {
-    if (global.Blazor && global.Blazor.runtime) resolve();
-    else document.addEventListener("DOMContentLoaded", () => {
-      const timer = setInterval(() => {
-        if (global.Blazor && global.DotNet) { clearInterval(timer); resolve(); }
-      }, 50);
-    }, { once: true });
+    const check = () => {
+      if (global.Blazor && global.DotNet) {
+        clearInterval(timer);
+        resolve();
+      }
+    };
+    const timer = setInterval(check, 50);
+    check();
   });
 
   global.CSharp = {
-    async run(source) {
+    async run(source, standardInput = "") {
       if (typeof source !== "string") throw new TypeError("CSharp.run expects C# source text.");
+      if (typeof standardInput !== "string") throw new TypeError("standardInput must be a string.");
       await ready;
-      if (!global.DotNet) throw new Error(".NET WebAssembly has not started. Load blazor.webassembly.js first.");
-      return global.DotNet.invokeMethodAsync("CSharpWebRuntime", "RunCSharp", source);
+      return global.DotNet.invokeMethodAsync("CSharpWebRuntime", "RunCSharp", source, standardInput);
     }
   };
 })(window);
