@@ -14,14 +14,18 @@ public static class CSharpRunner
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     [JSInvokable("RunCSharp")]
-    public static async Task<CSharpRunResult> RunAsync(string code)
+    public static Task<CSharpRunResult> RunFromJavaScript(string code) => RunAsync(code, "");
+
+    public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "")
     {
         await Gate.WaitAsync();
-        var previous = Console.Out;
+        var previousOut = Console.Out;
+        var previousIn = Console.In;
         using var writer = new StringWriter();
         try
         {
             Console.SetOut(writer);
+            Console.SetIn(new StringReader(standardInput ?? ""));
 
             // Roslyn parses and emits a real managed PE assembly in memory.
             var syntaxTree = CSharpSyntaxTree.ParseText(code);
@@ -61,15 +65,20 @@ public static class CSharpRunner
         catch (TargetInvocationException ex)
         {
             var cause = ex.InnerException ?? ex;
-            return new(false, cause.ToString(), "Program crashed during execution");
+            var partialOutput = writer.ToString();
+            var details = string.IsNullOrEmpty(partialOutput) ? cause.ToString() : partialOutput + Environment.NewLine + cause;
+            return new(false, details, "Program crashed during execution");
         }
         catch (Exception ex)
         {
-            return new(false, ex.ToString(), "Compiler/runtime error");
+            var partialOutput = writer.ToString();
+            var details = string.IsNullOrEmpty(partialOutput) ? ex.ToString() : partialOutput + Environment.NewLine + ex;
+            return new(false, details, "Compiler/runtime error");
         }
         finally
         {
-            Console.SetOut(previous);
+            Console.SetOut(previousOut);
+            Console.SetIn(previousIn);
             Gate.Release();
         }
     }
