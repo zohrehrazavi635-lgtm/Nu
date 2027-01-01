@@ -46,7 +46,7 @@ global using System.Threading.Tasks;
             var compilation = CSharpCompilation.Create(
                 assemblyName: "UserProgram_" + Guid.NewGuid().ToString("N"),
                 syntaxTrees: new[] { globalUsings, syntaxTree, helperTree },
-                references: ReferenceAssemblies.Net90,
+                references: Net90.References.All,
                 options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
             using var peStream = new MemoryStream();
