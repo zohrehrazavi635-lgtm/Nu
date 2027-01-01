@@ -15,11 +15,12 @@
   });
 
   global.CSharp = {
-    async run(source, standardInput = "") {
+    async run(source, standardInput = "", helperSource = "") {
       if (typeof source !== "string") throw new TypeError("CSharp.run expects C# source text.");
       if (typeof standardInput !== "string") throw new TypeError("standardInput must be a string.");
+      if (typeof helperSource !== "string") throw new TypeError("helperSource must be a string.");
       await ready;
-      return global.DotNet.invokeMethodAsync("CSharpWebRuntime", "RunCSharp", source, standardInput);
+      return global.DotNet.invokeMethodAsync("CSharpWebRuntime", "RunCSharp", source, standardInput, helperSource);
     }
   };
 })(window);
