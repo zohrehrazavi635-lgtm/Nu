@@ -40,10 +40,13 @@ The Blazor WebAssembly app and its .NET runtime must be loaded on the page for t
 - Real Roslyn compilation to an in-memory managed assembly.
 - Execution of the emitted assembly inside .NET WebAssembly.
 - Compiler diagnostics and captured console output.
+- Pre-filled standard input for `Console.ReadLine()`.
+- Common global usings (`System`, LINQ, collections, IO, tasks, and HTTP).
+- A 100,000-character source limit to reduce accidental browser memory pressure.
 - JavaScript API for HTML integrations.
 - Mobile-friendly browser interface.
 
-This first version is a single-file console compiler, not a complete MSBuild/Visual Studio replacement. Arbitrary NuGet restore, native libraries, desktop-only APIs, and multi-project solutions are not included yet. The initial app load downloads the .NET WebAssembly runtime and app assets; offline-first caching is not configured.
+This first version is a single-file console compiler, not a complete MSBuild/Visual Studio replacement. It runs user code in the browser tab; an infinite loop can make that tab unresponsive, so only run code you trust. Arbitrary NuGet restore, native libraries, desktop-only APIs, and multi-project solutions are not included yet. The initial app load downloads the .NET WebAssembly runtime and app assets; offline-first caching is not configured.
 
 ## Verification
 
