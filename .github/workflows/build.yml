@@ -19,3 +19,9 @@ jobs:
         run: dotnet restore CSharpWebRuntime/CSharpWebRuntime.csproj
       - name: Publish
         run: dotnet publish CSharpWebRuntime/CSharpWebRuntime.csproj -c Release -o artifacts
+      - name: Upload published app
+        uses: actions/upload-artifact@v4
+        with:
+          name: csharp-web-runtime
+          path: artifacts/wwwroot
+          if-no-files-found: error
