@@ -1,0 +1,36 @@
+name: Build Android APK
+on:
+  push:
+    paths:
+      - "CSharpAndroid/**"
+      - ".github/workflows/android-apk.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 9.0.x
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Install MAUI Android workload
+        run: dotnet workload install maui-android
+      - name: Restore
+        run: dotnet restore CSharpAndroid/CSharpAndroid.csproj
+      - name: Build APK
+        run: dotnet publish CSharpAndroid/CSharpAndroid.csproj -f net9.0-android -c Release -p:AndroidPackageFormat=apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: csharp-runtime-android-apk
+          path: CSharpAndroid/bin/Release/net9.0-android/publish/*.apk
+          if-no-files-found: error
