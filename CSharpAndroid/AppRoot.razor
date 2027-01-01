@@ -113,7 +113,7 @@
         restored = true;
         try
         {
-            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", StorageKey);
+            var saved = await JS.InvokeAsync<string?>("localStorage.getItem", new object?[] { StorageKey });
             if (!string.IsNullOrWhiteSpace(saved))
             {
                 var snapshot = System.Text.Json.JsonSerializer.Deserialize<WorkspaceSnapshot>(saved);
@@ -147,7 +147,7 @@
         try
         {
             var snapshot = new WorkspaceSnapshot(files, selectedFileName, standardInput);
-            await JS.InvokeVoidAsync("localStorage.setItem", StorageKey, System.Text.Json.JsonSerializer.Serialize(snapshot));
+            await JS.InvokeAsync<object?>("localStorage.setItem", new object?[] { StorageKey, System.Text.Json.JsonSerializer.Serialize(snapshot) });
         }
         catch { }
     }
