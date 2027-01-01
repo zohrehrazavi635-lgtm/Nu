@@ -22,13 +22,14 @@ Open the local URL printed by the .NET CLI.
 
 ## JavaScript API
 
-The app also exposes a small JS facade from `wwwroot/csharp.js`:
+The app also exposes a small JS facade from `wwwroot/csharp.js`. The optional second argument supplies standard input to `Console.ReadLine()`:
 
 ```js
 const result = await CSharp.run(`
-using System;
-Console.WriteLine("Hello from C#");
-`);
+Console.Write("Name: ");
+var name = Console.ReadLine();
+Console.WriteLine($"Hello, {name}!");
+`, "Ada");
 
 console.log(result.success, result.output, result.message);
 ```
