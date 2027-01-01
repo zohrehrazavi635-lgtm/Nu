@@ -1,0 +1,21 @@
+name: Build .NET WebAssembly app
+on:
+  push:
+    paths:
+      - "CSharpWebRuntime/**"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - name: Restore
+        run: dotnet restore CSharpWebRuntime/CSharpWebRuntime.csproj
+      - name: Publish
+        run: dotnet publish CSharpWebRuntime/CSharpWebRuntime.csproj -c Release -o artifacts
