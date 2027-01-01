@@ -1,0 +1,90 @@
+@page "/"
+
+<PageTitle>CSharp Web Runtime</PageTitle>
+
+<div class="shell">
+    <header class="topbar">
+        <div class="brand"><span class="brand-mark">C#</span><div><strong>CSharp Web Runtime</strong><small>Roslyn compiler · .NET 9 WebAssembly</small></div></div>
+        <span class="runtime-pill"><i></i> Browser runtime</span>
+    </header>
+    <main>
+        <section class="intro">
+            <div class="eyebrow">REAL C# COMPILATION IN YOUR BROWSER</div>
+            <h1>Write C#. <em>Run C#.</em></h1>
+            <p>Roslyn compiles your source into a real managed assembly in memory. The .NET WebAssembly runtime then executes that assembly. No C#-to-JavaScript translation and no remote compiler API.</p>
+        </section>
+        <section class="workspace">
+            <div class="editor-panel">
+                <div class="panel-head"><span>Program.cs · C# source</span><div class="head-actions"><button class="subtle" @onclick="LoadExample">Reset example</button><button class="run" @onclick="Run" disabled="@running">@(running ? "Compiling…" : "▶ Compile & Run")</button></div></div>
+                <textarea class="editor" spellcheck="false" @bind="source" aria-label="C sharp source code"></textarea>
+                <div class="file-editor"><div class="file-title">Helper.cs · optional second source file</div><textarea class="helper-editor" spellcheck="false" @bind="helperSource" aria-label="Helper C sharp source code" placeholder="Add classes and methods used by Program.cs"></textarea></div>
+                <div class="stdin-wrap"><label for="stdin">Standard input · Console.ReadLine()</label><textarea id="stdin" class="stdin" @bind="standardInput" placeholder="Input for your program, one line at a time"></textarea></div>
+                <div class="editor-foot"><span>Microsoft Roslyn · C# compiler</span><span>@(source.Length + helperSource.Length) chars across 2 files</span></div>
+            </div>
+            <div class="output-panel">
+                <div class="panel-head"><span>COMPILER / CONSOLE OUTPUT</span><button class="subtle" @onclick="ClearOutput">Clear</button></div>
+                <pre class="output">@output</pre>
+                <div class="status @(failed ? "bad" : "good")">@status</div>
+            </div>
+        </section>
+        <section class="notes">
+            <strong>What this build does</strong>
+            <p>Uses Roslyn CSharpCompilation to compile source into an in-memory .NET assembly (IL), then loads and invokes its entry point inside .NET WebAssembly. The reference pack supplies .NET 9 compile-time metadata, common global usings are enabled, the input box feeds Console.ReadLine(), and Program.cs plus Helper.cs are compiled together. This is a browser-hosted compiler/runtime, not a full Visual Studio/MSBuild replacement: arbitrary NuGet restore, native libraries and desktop-only APIs are outside the current scope. Run only code you trust; an infinite loop can make the browser tab unresponsive.</p>
+        </section>
+    </main>
+    <footer>Open-source experiment · Microsoft Roslyn + .NET WebAssembly</footer>
+</div>
+
+@code {
+    private string source = DefaultCode;
+    private string output = "Ready. Press Compile & Run.";
+    private string standardInput = "Ada";
+    private string helperSource = DefaultHelperCode;
+    private string status = ".NET WebAssembly runtime loading complete";
+    private bool running;
+    private bool failed;
+
+    private const string DefaultCode = @"Console.Write(""What is your name? "");
+var name = Console.ReadLine();
+Console.WriteLine(TextTools.Greet(name));
+var numbers = Enumerable.Range(1, 5);
+Console.WriteLine($""Sum = {numbers.Sum()}"");
+";
+
+    private const string DefaultHelperCode = @"public static class TextTools
+{
+    public static string Greet(string? name) => $""Hello, {name ?? ""friend""}!"";
+}
+";
+
+    private async Task Run()
+    {
+        if (running) return;
+        running = true;
+        failed = false;
+        status = "Roslyn is compiling…";
+        output = "";
+        await InvokeAsync(StateHasChanged);
+        await Task.Yield();
+        try
+        {
+            var result = await CSharpRunner.RunAsync(source, standardInput, helperSource);
+            output = result.Output;
+            status = result.Message;
+            failed = !result.Success;
+        }
+        catch (Exception ex)
+        {
+            output = ex.ToString();
+            status = "Runner error";
+            failed = true;
+        }
+        finally
+        {
+            running = false;
+        }
+    }
+
+    private void LoadExample() { source = DefaultCode; helperSource = DefaultHelperCode; standardInput = "Ada"; }
+    private void ClearOutput() { output = ""; status = "Output cleared"; failed = false; }
+}
