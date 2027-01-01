@@ -1,47 +1,44 @@
 @page "/"
-@using Microsoft.CodeAnalysis.CSharp.Scripting
-@using Microsoft.CodeAnalysis.Scripting
-@using System.Text
 
 <PageTitle>CSharp Web Runtime</PageTitle>
 
 <div class="shell">
     <header class="topbar">
-        <div class="brand"><span class="brand-mark">C#</span><div><strong>CSharp Web Runtime</strong><small>Roslyn compiler · .NET WebAssembly</small></div></div>
+        <div class="brand"><span class="brand-mark">C#</span><div><strong>CSharp Web Runtime</strong><small>Roslyn compiler · .NET 9 WebAssembly</small></div></div>
         <span class="runtime-pill"><i></i> Browser runtime</span>
     </header>
 
     <main>
         <section class="intro">
-            <div class="eyebrow">REAL C# EXECUTION IN YOUR BROWSER</div>
+            <div class="eyebrow">REAL C# COMPILATION IN YOUR BROWSER</div>
             <h1>Write C#. <em>Run C#.</em></h1>
-            <p>Code is compiled by Roslyn and executed by the .NET WebAssembly runtime. This is not a JavaScript translator.</p>
+            <p>Roslyn compiles your source into a real managed assembly in memory. The .NET WebAssembly runtime then executes that assembly. No C#-to-JavaScript translation and no remote compiler API.</p>
         </section>
 
         <section class="workspace">
             <div class="editor-panel">
-                <div class="panel-head"><span>Program.cs · C# script</span><div class="head-actions"><button class="subtle" @onclick="LoadExample">Reset example</button><button class="run" @onclick="Run" disabled="@running">@(running ? "Running…" : "▶ Run C#")</button></div></div>
+                <div class="panel-head"><span>Program.cs · C# source</span><div class="head-actions"><button class="subtle" @onclick="LoadExample">Reset example</button><button class="run" @onclick="Run" disabled="@running">@(running ? "Compiling…" : "▶ Compile & Run")</button></div></div>
                 <textarea class="editor" spellcheck="false" @bind="source" aria-label="C sharp source code"></textarea>
-                <div class="editor-foot"><span>Roslyn · C# scripting</span><span>@source.Length chars</span></div>
+                <div class="editor-foot"><span>Microsoft Roslyn · C# compiler</span><span>@source.Length chars</span></div>
             </div>
             <div class="output-panel">
-                <div class="panel-head"><span>OUTPUT</span><button class="subtle" @onclick="ClearOutput">Clear</button></div>
+                <div class="panel-head"><span>COMPILER / CONSOLE OUTPUT</span><button class="subtle" @onclick="ClearOutput">Clear</button></div>
                 <pre class="output">@output</pre>
                 <div class="status @(failed ? "bad" : "good")">@status</div>
             </div>
         </section>
         <section class="notes">
-            <strong>What this build supports</strong>
-            <p>Roslyn compiles C# script code at runtime. Statements, variables, methods, LINQ and many framework APIs are available. This first version is a script runner, not a full Visual Studio project builder: project files, arbitrary NuGet restore, native libraries and every desktop .NET API are not supported in the browser sandbox.</p>
+            <strong>What this build does</strong>
+            <p>Uses Roslyn CSharpCompilation to compile source into an in-memory .NET assembly (IL), then loads and invokes its entry point inside .NET WebAssembly. The reference pack supplies .NET 9 compile-time metadata. This is a browser-hosted compiler/runtime, not a full Visual Studio/MSBuild replacement: arbitrary NuGet restore, native libraries and desktop-only APIs are outside the current scope.</p>
         </section>
     </main>
-    <footer>Open-source experiment · Powered by Microsoft Roslyn and .NET WebAssembly</footer>
+    <footer>Open-source experiment · Microsoft Roslyn + .NET WebAssembly</footer>
 </div>
 
 @code {
     private string source = DefaultCode;
-    private string output = "Ready. Press Run C# to compile and execute.";
-    private string status = ".NET WebAssembly app loaded";
+    private string output = "Ready. Press Compile & Run.";
+    private string status = ".NET WebAssembly runtime loading complete";
     private bool running;
     private bool failed;
 
@@ -59,45 +56,29 @@ Console.WriteLine($"Sum = {numbers.Sum()}");
         if (running) return;
         running = true;
         failed = false;
-        status = "Compiling with Roslyn…";
+        status = "Roslyn is compiling…";
         output = "";
         await InvokeAsync(StateHasChanged);
         await Task.Yield();
-
-        var writer = new StringWriter();
-        var previous = Console.Out;
         try
         {
-            Console.SetOut(writer);
-            var options = ScriptOptions.Default
-                .AddImports("System", "System.Linq", "System.Collections.Generic", "System.Threading.Tasks")
-                .AddReferences(typeof(object).Assembly, typeof(Console).Assembly, typeof(Enumerable).Assembly);
-            var state = await CSharpScript.RunAsync(source, options);
-            var value = state.ReturnValue;
-            if (value is not null) writer.WriteLine(value);
-            output = writer.ToString();
-            if (string.IsNullOrWhiteSpace(output)) output = "(Program completed with no console output.)";
-            status = "Compiled and executed successfully";
-        }
-        catch (CompilationErrorException ex)
-        {
-            failed = true;
-            output = string.Join(Environment.NewLine, ex.Diagnostics.Select(d => d.ToString()));
-            status = "Compilation failed";
+            var result = await CSharpRunner.RunAsync(source);
+            output = result.Output;
+            status = result.Message;
+            failed = !result.Success;
         }
         catch (Exception ex)
         {
-            failed = true;
             output = ex.ToString();
-            status = "Execution failed";
+            status = "Runner error";
+            failed = true;
         }
         finally
         {
-            Console.SetOut(previous);
             running = false;
         }
     }
 
-    private void LoadExample() { source = DefaultCode; }
+    private void LoadExample() => source = DefaultCode;
     private void ClearOutput() { output = ""; status = "Output cleared"; failed = false; }
 }
