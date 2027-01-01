@@ -19,7 +19,7 @@ public static class CSharpRunner
     public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "", string helperCode = "")
     {
         if (code is null) return new(false, "Source code is missing.", "Invalid source");
-        if (code.Length > 100_000) return new(false, "Source is too large for this browser build (limit: 100,000 characters).", "Source limit exceeded");
+        if (code.Length + (helperCode?.Length ?? 0) > 100_000) return new(false, "Source is too large for this browser build (limit: 100,000 characters).", "Source limit exceeded");
 
         await Gate.WaitAsync();
         var previousOut = Console.Out;
