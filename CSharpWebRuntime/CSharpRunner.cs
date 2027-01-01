@@ -14,7 +14,7 @@ public static class CSharpRunner
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     [JSInvokable("RunCSharp")]
-    public static Task<CSharpRunResult> RunFromJavaScript(string code) => RunAsync(code, "");
+    public static Task<CSharpRunResult> RunFromJavaScript(string code, string standardInput = "") => RunAsync(code, standardInput);
 
     public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "")
     {
