@@ -40,21 +40,25 @@
 @code {
     private string source = DefaultCode;
     private string output = "Ready. Press Compile & Run.";
-    private string standardInput = "";
-    private string helperSource = "";
+    private string standardInput = "Ada";
+    private string helperSource = DefaultHelperCode;
     private string status = ".NET WebAssembly runtime loading complete";
     private bool running;
     private bool failed;
 
     private const string DefaultCode = """
-using System;
-using System.Linq;
-
 Console.Write("What is your name? ");
 var name = Console.ReadLine();
-Console.WriteLine($"Hello, {name}!");
+Console.WriteLine(TextTools.Greet(name));
 var numbers = Enumerable.Range(1, 5);
 Console.WriteLine($"Sum = {numbers.Sum()}");
+""";
+
+    private const string DefaultHelperCode = """
+public static class TextTools
+{
+    public static string Greet(string? name) => $"Hello, {name ?? "friend"}!";
+}
 """;
 
     private async Task Run()
@@ -85,6 +89,6 @@ Console.WriteLine($"Sum = {numbers.Sum()}");
         }
     }
 
-    private void LoadExample() => source = DefaultCode;
+    private void LoadExample() { source = DefaultCode; helperSource = DefaultHelperCode; standardInput = "Ada"; }
     private void ClearOutput() { output = ""; status = "Output cleared"; failed = false; }
 }
