@@ -21,7 +21,7 @@
                 <textarea class="editor" spellcheck="false" @bind="source" aria-label="C sharp source code"></textarea>
                 <div class="file-editor"><div class="file-title">Helper.cs · optional second source file</div><textarea class="helper-editor" spellcheck="false" @bind="helperSource" aria-label="Helper C sharp source code" placeholder="Add classes and methods used by Program.cs"></textarea></div>
                 <div class="stdin-wrap"><label for="stdin">Standard input · Console.ReadLine()</label><textarea id="stdin" class="stdin" @bind="standardInput" placeholder="Input for your program, one line at a time"></textarea></div>
-                <div class="editor-foot"><span>Microsoft Roslyn · C# compiler</span><span>@source.Length chars</span></div>
+                <div class="editor-foot"><span>Microsoft Roslyn · C# compiler</span><span>@(source.Length + helperSource.Length) chars across 2 files</span></div>
             </div>
             <div class="output-panel">
                 <div class="panel-head"><span>COMPILER / CONSOLE OUTPUT</span><button class="subtle" @onclick="ClearOutput">Clear</button></div>
