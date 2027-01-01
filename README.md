@@ -1,14 +1,16 @@
 # CSharp Web Runtime
 
-A browser-hosted C# scripting environment built with **.NET 8 WebAssembly** and **Microsoft Roslyn**.
+A browser-hosted C# compiler and execution environment built with **Microsoft Roslyn** and **.NET 9 WebAssembly**.
 
-## Important: real C# compilation
+## This is a real compiler
 
-This project uses `Microsoft.CodeAnalysis.CSharp.Scripting` (Roslyn) to parse, compile and execute C# script code inside the .NET WebAssembly runtime. It does **not** translate C# into JavaScript and does not fake the output.
+The browser app uses `Microsoft.CodeAnalysis.CSharp` / `CSharpCompilation` to parse and compile C# source into a managed PE/IL assembly in memory. It then loads that emitted assembly into the .NET WebAssembly runtime and invokes its entry point. It does not translate C# into JavaScript, return hard-coded output, or send source to a remote compiler service.
+
+The project uses `Basic.Reference.Assemblies.Net90` to provide the .NET 9 reference assemblies that Roslyn needs when compiling inside a browser. Publish trimming and AOT are disabled because dynamically compiled code needs the framework metadata and interpreter-compatible runtime.
 
 ## Run locally
 
-Install the .NET 8 SDK, then:
+Install the .NET 9 SDK, then:
 
 ```bash
 dotnet workload install wasm-tools
@@ -18,18 +20,34 @@ dotnet run --project CSharpWebRuntime/CSharpWebRuntime.csproj
 
 Open the local URL printed by the .NET CLI.
 
+## JavaScript API
+
+The app also exposes a small JS facade from `wwwroot/csharp.js`:
+
+```js
+const result = await CSharp.run(`
+using System;
+Console.WriteLine("Hello from C#");
+`);
+
+console.log(result.success, result.output, result.message);
+```
+
+The Blazor WebAssembly app and its .NET runtime must be loaded on the page for this API to work.
+
 ## Current scope
 
-- Real Roslyn C# scripting compilation and execution.
-- Console output capture.
+- Real Roslyn compilation to an in-memory managed assembly.
+- Execution of the emitted assembly inside .NET WebAssembly.
+- Compiler diagnostics and captured console output.
+- JavaScript API for HTML integrations.
 - Mobile-friendly browser interface.
-- Runs in the browser's .NET WebAssembly runtime after the app assets have loaded.
 
-This is a **C# script runner**, not yet a full project/solution IDE. It does not promise support for arbitrary NuGet packages, native code, desktop-only APIs, or every C# project type. First load requires downloading the WebAssembly runtime and application assets; offline-first caching is not configured yet.
+This first version is a single-file console compiler, not a complete MSBuild/Visual Studio replacement. Arbitrary NuGet restore, native libraries, desktop-only APIs, and multi-project solutions are not included yet. The initial app load downloads the .NET WebAssembly runtime and app assets; offline-first caching is not configured.
 
-## Compatibility note
+## Verification
 
-Dynamic assembly execution and the exact Roslyn scripting feature set must be verified in the target browser/runtime. The GitHub Actions workflow checks that the app restores and publishes; a successful publish alone does not prove every browser execution path works. Browser integration testing is still required.
+GitHub Actions restores and publishes the WebAssembly app. A successful publish confirms the app builds, but browser runtime execution still needs a smoke test on a real browser/device.
 
 ## License
 
