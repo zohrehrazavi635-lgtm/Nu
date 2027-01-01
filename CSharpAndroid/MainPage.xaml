@@ -1,13 +1,29 @@
 <?xml version="1.0" encoding="UTF-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
-             xmlns:local="clr-namespace:CSharpAndroid"
-             xmlns:components="clr-namespace:Microsoft.AspNetCore.Components.WebView.Maui;assembly=Microsoft.AspNetCore.Components.WebView.Maui"
              x:Class="CSharpAndroid.MainPage"
              BackgroundColor="#10131A">
-    <components:BlazorWebView HostPage="wwwroot/index.html">
-        <components:BlazorWebView.RootComponents>
-            <components:RootComponent Selector="#app" ComponentType="{x:Type local:AppRoot}" />
-        </components:BlazorWebView.RootComponents>
-    </components:BlazorWebView>
+    <Grid Padding="24" RowDefinitions="Auto,Auto,*,Auto" RowSpacing="18">
+        <Label Text="CSharp Runtime"
+               TextColor="White"
+               FontSize="28"
+               FontAttributes="Bold" />
+        <Label Grid.Row="1"
+               Text="Native Android diagnostic build"
+               TextColor="#AAB4C8"
+               FontSize="14" />
+        <VerticalStackLayout Grid.Row="2" Spacing="12" VerticalOptions="Center">
+            <Label Text="MAUI startup succeeded."
+                   TextColor="#55D6A5"
+                   FontSize="20"
+                   FontAttributes="Bold" />
+            <Label Text="This temporary test checks whether the Android app shell can stay open without starting BlazorWebView or Roslyn."
+                   TextColor="White"
+                   FontSize="15" />
+        </VerticalStackLayout>
+        <Label Grid.Row="3"
+               Text="Diagnostic mode · WebView temporarily disabled"
+               TextColor="#7F8BA3"
+               FontSize="12" />
+    </Grid>
 </ContentPage>
