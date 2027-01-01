@@ -1,6 +1,9 @@
-using Microsoft.CodeAnalysis.CSharp.Scripting;
-using Microsoft.CodeAnalysis.Scripting;
+using Basic.Reference.Assemblies;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.JSInterop;
+using System.Reflection;
+using System.Runtime.Loader;
 
 namespace CSharpWebRuntime;
 
@@ -19,21 +22,50 @@ public static class CSharpRunner
         try
         {
             Console.SetOut(writer);
-            var options = ScriptOptions.Default
-                .AddImports("System", "System.Linq", "System.Collections.Generic", "System.Threading.Tasks")
-                .AddReferences(typeof(object).Assembly, typeof(Console).Assembly, typeof(Enumerable).Assembly);
-            var state = await CSharpScript.RunAsync(code, options);
-            if (state.ReturnValue is not null) writer.WriteLine(state.ReturnValue);
+
+            // Roslyn parses and emits a real managed PE assembly in memory.
+            var syntaxTree = CSharpSyntaxTree.ParseText(code);
+            var compilation = CSharpCompilation.Create(
+                assemblyName: "UserProgram_" + Guid.NewGuid().ToString("N"),
+                syntaxTrees: new[] { syntaxTree },
+                references: ReferenceAssemblies.Net90,
+                options: new CSharpCompilationOptions(OutputKind.ConsoleApplication));
+
+            using var peStream = new MemoryStream();
+            var emit = compilation.Emit(peStream);
+            if (!emit.Success)
+            {
+                var diagnostics = emit.Diagnostics
+                    .Where(d => d.Severity == DiagnosticSeverity.Error || d.IsWarningAsError)
+                    .Select(d => d.ToString());
+                return new(false, string.Join(Environment.NewLine, diagnostics), "Roslyn compilation failed");
+            }
+
+            // Execute the emitted assembly in the browser's .NET WebAssembly runtime.
+            peStream.Position = 0;
+            var assembly = AssemblyLoadContext.Default.LoadFromStream(peStream);
+            var entryPoint = assembly.EntryPoint;
+            if (entryPoint is null)
+                return new(false, "The compiled assembly has no entry point. Add top-level statements or a Main method.", "No entry point");
+
+            var parameters = entryPoint.GetParameters().Length == 0
+                ? null
+                : new object?[] { Array.Empty<string>() };
+            var returned = entryPoint.Invoke(null, parameters);
+            if (returned is Task task)
+                await task;
+
             var text = writer.ToString();
-            return new(true, string.IsNullOrWhiteSpace(text) ? "(Completed without output.)" : text, "Compiled and executed");
+            return new(true, string.IsNullOrWhiteSpace(text) ? "(Program completed with no console output.)" : text, "Compiled to IL and executed successfully");
         }
-        catch (CompilationErrorException ex)
+        catch (TargetInvocationException ex)
         {
-            return new(false, string.Join(Environment.NewLine, ex.Diagnostics.Select(x => x.ToString())), "Compilation failed");
+            var cause = ex.InnerException ?? ex;
+            return new(false, cause.ToString(), "Program crashed during execution");
         }
         catch (Exception ex)
         {
-            return new(false, ex.ToString(), "Execution failed");
+            return new(false, ex.ToString(), "Compiler/runtime error");
         }
         finally
         {
