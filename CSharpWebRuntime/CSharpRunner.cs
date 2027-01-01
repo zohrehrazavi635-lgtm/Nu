@@ -14,9 +14,9 @@ public static class CSharpRunner
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     [JSInvokable("RunCSharp")]
-    public static Task<CSharpRunResult> RunFromJavaScript(string code, string standardInput = "") => RunAsync(code, standardInput);
+    public static Task<CSharpRunResult> RunFromJavaScript(string code, string standardInput = "", string helperCode = "") => RunAsync(code, standardInput, helperCode);
 
-    public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "")
+    public static async Task<CSharpRunResult> RunAsync(string code, string standardInput = "", string helperCode = "")
     {
         if (code is null) return new(false, "Source code is missing.", "Invalid source");
         if (code.Length > 100_000) return new(false, "Source is too large for this browser build (limit: 100,000 characters).", "Source limit exceeded");
@@ -42,9 +42,10 @@ global using System.Threading;
 global using System.Threading.Tasks;
 """, parseOptions, path: "BrowserGlobalUsings.g.cs");
             var syntaxTree = CSharpSyntaxTree.ParseText(code, parseOptions, path: "Program.cs");
+            var helperTree = CSharpSyntaxTree.ParseText(helperCode ?? "", parseOptions, path: "Helper.cs");
             var compilation = CSharpCompilation.Create(
                 assemblyName: "UserProgram_" + Guid.NewGuid().ToString("N"),
-                syntaxTrees: new[] { globalUsings, syntaxTree },
+                syntaxTrees: new[] { globalUsings, syntaxTree, helperTree },
                 references: ReferenceAssemblies.Net90,
                 options: new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
 
